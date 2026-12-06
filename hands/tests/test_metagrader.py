@@ -317,6 +317,23 @@ class Grading(Scratch):
         again.score(task, {"text": "GOOD"})
         self.assertEqual(self.called(), ["criteria", "score"])  # reused from cache, not re-asked
 
+    def test_a_cache_line_with_the_wrong_types_is_skipped_and_the_good_answers_stay(self):
+        prog = metagrader.program(GOOD)
+        cache = self.dir / "cache"
+        task = metagrader.task_of(item("x", T0, 0))
+        g = metagrader.Grader(prog, REPO / "evals", REPO / "brain", self.ask, cache)
+        self.assertEqual(g.score(task, {"text": "GOOD"})["reward"], 1.0)
+        self.assertEqual(self.called(), ["criteria", "score"])
+        cache_file = next(cache.glob("*.jsonl"))
+        lines = cache_file.read_text(encoding="utf-8").splitlines()
+        ckey = "criteria:" + metagrader._sha([task["description"], task["prompt"], task["inputs"]])
+        lines.append(json.dumps({"key": ["not", "a", "string"], "value": {"criteria": []}}))  # a key no memo can hold
+        lines.append(json.dumps({"key": ckey, "value": "not-a-dict"}))  # the good key, the wrong type
+        cache_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        again = metagrader.Grader(prog, REPO / "evals", REPO / "brain", self.ask, cache)
+        again.score(task, {"text": "GOOD"})
+        self.assertEqual(self.called(), ["criteria", "score"])  # reused from cache, not re-asked
+
     def test_a_changed_judge_or_invariants_does_not_reuse_cached_answers(self):
         prog = metagrader.program(GOOD)
         cache = self.dir / "cache"

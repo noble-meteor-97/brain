@@ -419,7 +419,7 @@ class Grader:
                         row = json.loads(line)
                     except (json.JSONDecodeError, RecursionError):
                         continue  # a line torn by a killed run, or nested too deeply
-                    if isinstance(row, dict) and "key" in row and "value" in row:
+                    if isinstance(row, dict) and isinstance(row.get("key"), str) and isinstance(row.get("value"), dict):
                         self.memo[row["key"]] = row["value"]
 
     def _keep(self, key: str, value: dict) -> dict:

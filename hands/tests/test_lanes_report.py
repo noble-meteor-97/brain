@@ -89,6 +89,13 @@ class LanesReportTest(unittest.TestCase):
         out = lanes_report.report(self.toml, self.ledger, 1, today=TODAY)
         self.assertEqual(out["lanes"]["locked"]["tokens"], 400)
         self.assertIsNone(out["lanes"]["locked"]["daily_cap"])
+
+    def test_a_lanes_toml_that_is_not_valid_utf8_is_broken_not_a_crash(self):
+        self.toml.write_bytes(b"\xff\xfe not toml")
+        self.day("2026-11-28", row("locked", "agent:x-reply:x:1", 400))
+        out = lanes_report.report(self.toml, self.ledger, 1, today=TODAY)
+        self.assertEqual(out["lanes"]["locked"]["tokens"], 400)
+        self.assertIsNone(out["lanes"]["locked"]["daily_cap"])
         with self.assertRaises(ValueError):
             lanes_report.report(self.toml, self.ledger, 0, today=TODAY)
 
